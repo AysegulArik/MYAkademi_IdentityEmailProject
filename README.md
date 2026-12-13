@@ -36,11 +36,11 @@ M&Y Yazılım Eğitim Akademi 12. Dönem Bootcamp proje çalışmasıdır.
 
 | | |
 |---|---|
-| ![Kayıt](./wwwroot/uploads/screenshots/01-register.png) | ![Giriş](./wwwroot/uploads/screenshots/02-login.png) |
-| ![E-posta Doğrulama](./wwwroot/uploads/screenshots/03-confirm.png) | ![Dashboard](./wwwroot/uploads/screenshots/04-dashboard.png) |
-| ![Gelen Kutusu](./wwwroot/uploads/screenshots/05-inbox.png) | ![Mesaj Detay](./wwwroot/uploads/screenshots/06-detail.png) |
-| ![Yeni Mesaj](./wwwroot/uploads/screenshots/07-compose.png) | ![Profil](./wwwroot/uploads/screenshots/08-profile.png) |
-| ![Taslaklar / Çöp Kutusu](./wwwroot/uploads/screenshots/09-drafts-trash.png) | ![404 Sayfası](./wwwroot/uploads/screenshots/10-404.png) |
+| ![Kayıt](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/01-register.png) | ![Giriş](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/02-login.png) |
+| ![E-posta Doğrulama](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/03-confirm.png) | ![Dashboard](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/04-dashboard.png) |
+| ![Gelen Kutusu](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/05-inbox.png) | ![Mesaj Detay](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/06-detail.png) |
+| ![Yeni Mesaj](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/07-compose.png) | ![Profil](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/08-profile.png) |
+| ![Taslaklar / Çöp Kutusu](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/09-drafts-trash.png) | ![404 Sayfası](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/10-404.png) |
 
 ## Teknolojiler
 ASP.NET Core MVC · Identity · Entity Framework Core · SQL Server · MailKit · HtmlSanitizer · Chart.js · Bootstrap 5
