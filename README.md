@@ -104,7 +104,7 @@ M&Y Yazılım Eğitim Akademi 12. Dönem Bootcamp kapsamında geliştirilmiştir
 
 ### Diğer Ekranlar
 
-| Taslaklar ve Çöp Kutusu | 404 Hata Sayfası |
+| Yıldızlı Mesajlar | 404 Hata Sayfası |
 |---|---|
 | ![Taslaklar ve Çöp Kutusu](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/09-drafts-trash.png) | ![404 Sayfası](./MYAkademi_IdentityEmailProject/wwwroot/uploads/screenshots/10-404.png) |
 
