@@ -4,7 +4,7 @@ ASP.NET Core MVC, Identity, Entity Framework Core ve SQL Server ile geliştirilm
 kullanıcıya özel çalışan, veritabanı destekli e-posta yönetim sistemi.
 M&Y Yazılım Eğitim Akademi 12. Dönem Bootcamp proje çalışmasıdır.
 
-![Dashboard](wwwroot/uploads/screenshots/04-dashboard.png)
+![Dashboard](./wwwroot/uploads/screenshots/04-dashboard.png)
 
 ## Özellikler
 
@@ -36,11 +36,11 @@ M&Y Yazılım Eğitim Akademi 12. Dönem Bootcamp proje çalışmasıdır.
 
 | | |
 |---|---|
-| ![Kayıt](uploads/screenshots/01-register.png) | ![Giriş](uploads/screenshots/02-login.png) |
-| ![E-posta Doğrulama](uploads/screenshots/03-confirm.png) | ![Dashboard](uploads/screenshots/04-dashboard.png) |
-| ![Gelen Kutusu](uploads/screenshots/05-inbox.png) | ![Mesaj Detay](uploads/screenshots/06-detail.png) |
-| ![Yeni Mesaj](uploads/screenshots/07-compose.png) | ![Profil](uploads/screenshots/08-profile.png) |
-| ![Taslaklar / Çöp Kutusu](uploads/screenshots/09-drafts-trash.png) | ![404 Sayfası](uploads/screenshots/10-404.png) |
+| ![Kayıt](./wwwroot/uploads/screenshots/01-register.png) | ![Giriş](./wwwroot/uploads/screenshots/02-login.png) |
+| ![E-posta Doğrulama](./wwwroot/uploads/screenshots/03-confirm.png) | ![Dashboard](./wwwroot/uploads/screenshots/04-dashboard.png) |
+| ![Gelen Kutusu](./wwwroot/uploads/screenshots/05-inbox.png) | ![Mesaj Detay](./wwwroot/uploads/screenshots/06-detail.png) |
+| ![Yeni Mesaj](./wwwroot/uploads/screenshots/07-compose.png) | ![Profil](./wwwroot/uploads/screenshots/08-profile.png) |
+| ![Taslaklar / Çöp Kutusu](./wwwroot/uploads/screenshots/09-drafts-trash.png) | ![404 Sayfası](./wwwroot/uploads/screenshots/10-404.png) |
 
 ## Teknolojiler
 ASP.NET Core MVC · Identity · Entity Framework Core · SQL Server · MailKit · HtmlSanitizer · Chart.js · Bootstrap 5
