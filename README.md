@@ -4,7 +4,7 @@ ASP.NET Core MVC, Identity, Entity Framework Core ve SQL Server ile geliştirilm
 kullanıcıya özel çalışan, veritabanı destekli e-posta yönetim sistemi.
 M&Y Yazılım Eğitim Akademi 12. Dönem Bootcamp proje çalışmasıdır.
 
-![Dashboard](uploads/screenshots/04-dashboard.png)
+![Dashboard](wwwroot/uploads/screenshots/04-dashboard.png)
 
 ## Özellikler
 
