@@ -1,51 +1,99 @@
-﻿ <!-- =====================================================================
-       SHARED SIDEBAR
-       ASP.NET Core MVC: Views/Shared/_Sidebar.cshtml (partial) — _Layout.cshtml içinde
-       Menü linkleri ileride asp-controller / asp-action ile değiştirilecek.
-       ===================================================================== -->
-  <aside class="app-sidebar" id="appSidebar" aria-label="Ana menü">
-    <a class="brand" data-page="inbox" href="#inbox">
-      <div class="brand-logo"><i class="bi bi-envelope-paper-heart-fill"></i></div>
-      <div class="brand-name">Mail<span>ora</span></div>
+﻿
+@model MYAkademi_IdentityEmailProject.Models.SidebarViewModel
+
+@{
+    var dotColors = new[] { "#8B7FD6", "#5CC09A", "#EBA27A", "#4A7CC2", "#E07597", "#B88A12" };
+}
+
+<style>
+    .app-sidebar {
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+        .app-sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .app-sidebar::-webkit-scrollbar-thumb {
+            background: #DCD8F0;
+            border-radius: 6px;
+        }
+
+    .side-foot {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+        padding: 12px 0 8px;
+        background: inherit;
+    }
+
+    .side-logout {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border: 0;
+        border-radius: 12px;
+        background: rgba(255,255,255,.7);
+        color: #C2476B;
+        font-weight: 700;
+        font-size: 14px;
+    }
+
+        .side-logout:hover {
+            background: #FBE7EE;
+        }
+</style>
+
+<aside class="app-sidebar" id="appSidebar" aria-label="Ana menü">
+    <a class="brand" data-page="inbox" asp-controller="Message" asp-action="Inbox">
+        <div class="brand-logo"><i class="bi bi-envelope-paper-heart-fill"></i></div>
+        <div class="brand-name">Mail<span>ora</span></div>
     </a>
 
-    <button class="btn-compose" data-page="compose" type="button" data-tip="Yeni Mesaj">
-      <i class="bi bi-pencil-square"></i> <span class="lbl">Yeni Mesaj</span>
-    </button>
+    <a class="btn-compose" data-page="compose" asp-controller="Message" asp-action="CreateMessage"
+       data-tip="Yeni Mesaj" style="text-decoration:none">
+        <i class="bi bi-pencil-square"></i> <span class="lbl">Yeni Mesaj</span>
+    </a>
 
     <div class="nav-section-title">Menü</div>
     <ul class="side-nav">
-      <li><a class="side-link" data-page="dashboard" href="#dashboard" data-tip="Dashboard"><i class="bi bi-grid-1x2"></i> <span class="lbl">Dashboard</span></a></li>
-      <li><a class="side-link" data-page="inbox" href="#inbox" data-tip="Gelen Kutusu"><i class="bi bi-inbox"></i> <span class="lbl">Gelen Kutusu</span> <span class="side-badge" id="badgeInbox"></span></a></li>
-      <li><a class="side-link" data-page="sent" href="#sent" data-tip="Gönderilenler"><i class="bi bi-send"></i> <span class="lbl">Gönderilenler</span></a></li>
-      <li><a class="side-link" data-page="drafts" href="#drafts" data-tip="Taslaklar"><i class="bi bi-file-earmark-text"></i> <span class="lbl">Taslaklar</span> <span class="side-badge muted">3</span></a></li>
-      <li><a class="side-link" data-page="starred" href="#starred" data-tip="Yıldızlı Mesajlar"><i class="bi bi-star"></i> <span class="lbl">Yıldızlı Mesajlar</span> <span class="side-badge muted" id="badgeStarred"></span></a></li>
-      <li><a class="side-link" data-page="trash" href="#trash" data-tip="Çöp Kutusu"><i class="bi bi-trash3"></i> <span class="lbl">Çöp Kutusu</span> <span class="side-badge muted" id="badgeTrash"></span></a></li>
+        <li><a class="side-link" data-page="dashboard" asp-controller="Dashboard" asp-action="Index" data-tip="Dashboard"><i class="bi bi-grid-1x2"></i> <span class="lbl">Dashboard</span></a></li>
+        <li><a class="side-link" data-page="inbox" asp-controller="Message" asp-action="Inbox" data-tip="Gelen Kutusu"><i class="bi bi-inbox"></i> <span class="lbl">Gelen Kutusu</span> <span class="side-badge" id="badgeInbox">@(Model.UnreadCount > 0 ? Model.UnreadCount.ToString() : "")</span></a></li>
+        <li><a class="side-link" data-page="sent" asp-controller="Message" asp-action="Sendbox" data-tip="Gönderilenler"><i class="bi bi-send"></i> <span class="lbl">Gönderilenler</span></a></li>
+        <li><a class="side-link" data-page="drafts" asp-controller="Message" asp-action="Drafts" data-tip="Taslaklar"><i class="bi bi-file-earmark-text"></i> <span class="lbl">Taslaklar</span><span class="side-badge muted" id="badgeDrafts">@(Model.DraftCount > 0 ? Model.DraftCount.ToString() : "")</span></a></li>
+        <li><a class="side-link" data-page="starred" asp-controller="Message" asp-action="Starred" data-tip="Yıldızlı Mesajlar"><i class="bi bi-star"></i> <span class="lbl">Yıldızlı Mesajlar</span> <span class="side-badge muted" id="badgeStarred">@(Model.StarredCount > 0 ? Model.StarredCount.ToString() : "")</span></a></li>
+        <li><a class="side-link" data-page="trash" asp-controller="Message" asp-action="Trash" data-tip="Çöp Kutusu"><i class="bi bi-trash3"></i> <span class="lbl">Çöp Kutusu</span> <span class="side-badge muted" id="badgeTrash">@(Model.TrashCount > 0 ? Model.TrashCount.ToString() : "")</span></a></li>
     </ul>
 
     <div class="nav-section-title">Hesap</div>
     <ul class="side-nav">
-      <li><a class="side-link" data-page="profile" href="#profile" data-tip="Profilim"><i class="bi bi-person-circle"></i> <span class="lbl">Profilim</span></a></li>
-      <li><a class="side-link" data-page="settings" href="#settings" data-tip="Ayarlar"><i class="bi bi-gear"></i> <span class="lbl">Ayarlar</span></a></li>
+        <li><a class="side-link" data-page="profile" asp-controller="Profile" asp-action="Index" data-tip="Profilim"><i class="bi bi-person-circle"></i> <span class="lbl">Profilim</span></a></li>
+
+        <li><a class="side-link" data-page="settings" asp-controller="Profile" asp-action="Index" asp-fragment="security" data-tip="Güvenlik"><i class="bi bi-shield-lock"></i> <span class="lbl">Güvenlik</span></a></li>
     </ul>
 
     <div class="nav-section-title">Etiketler</div>
     <ul class="side-labels">
-      <li><a data-label="İş" data-tip="İş"><span class="dot" style="background:#8B7FD6"></span> <span class="lbl">İş</span></a></li>
-      <li><a data-label="Kişisel" data-tip="Kişisel"><span class="dot" style="background:#5CC09A"></span> <span class="lbl">Kişisel</span></a></li>
-      <li><a data-label="Fatura" data-tip="Fatura"><span class="dot" style="background:#EBA27A"></span> <span class="lbl">Fatura</span></a></li>
+        @for (var i = 0; i < Model.Categories.Count; i++)
+        {
+            <li>
+                <a data-label="@Model.Categories[i].CategoryName" data-tip="@Model.Categories[i].CategoryName">
+                  
+                    <span class="dot" style="background:@dotColors[i % dotColors.Length]"></span>
+                    <span class="lbl">@Model.Categories[i].CategoryName</span>
+                </a>
+            </li>
+        }
     </ul>
 
-    <div class="storage-card" data-tip="Depolama · 9,3 / 15 GB">
-      <div class="top">
-        <div class="ic"><i class="bi bi-cloud"></i></div>
-        <div>
-          <div class="t1">Depolama</div>
-          <div class="t2">9,3 GB / 15 GB kullanıldı</div>
-        </div>
-      </div>
-      <div class="storage-bar"><span></span></div>
+    <div class="side-foot">
+        <form asp-controller="Login" asp-action="Logout" method="post">
+            <button type="submit" class="side-logout"><i class="bi bi-box-arrow-right"></i> <span class="lbl">Çıkış Yap</span></button>
+        </form>
     </div>
-  </aside>
-  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-  <!-- /SHARED SIDEBAR -->
+
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>

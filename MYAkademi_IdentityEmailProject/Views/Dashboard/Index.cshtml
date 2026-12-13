@@ -1,0 +1,273 @@
+﻿@model DashboardViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActiveMenu"] = "dashboard";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var tr = new CultureInfo("tr-TR");
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+
+    var palette = new[] { "#8B7FD6", "#5CC09A", "#EBA27A", "#4A7CC2", "#E07597", "#E3B341", "#6FC3D9", "#B58BD9", "#9AA3B5", "#7FB069" };
+    var total = Model.Categories.Sum(c => c.Count);
+
+    var cards = new[]
+    {
+        (Title: "Gelen Mesajlar",    Value: Model.InboxCount,   Sub: "Gelen kutunuzdaki mesajlar",  Icon: "bi-inbox",             Bg: "var(--lavender,#EAE6FA)", Fg: "#6F62C6", Action: "Inbox"),
+        (Title: "Gönderilenler",     Value: Model.SentCount,    Sub: "Gönderdiğiniz mesajlar",      Icon: "bi-send",              Bg: "var(--blue,#E8F2FF)",     Fg: "#4A7CC2", Action: "Sendbox"),
+        (Title: "Okunmamış",         Value: Model.UnreadCount,  Sub: "Sizi bekleyen mesajlar",      Icon: "bi-envelope",          Bg: "var(--peach,#FDEEE6)",    Fg: "#C8774A", Action: "Inbox"),
+        (Title: "Yıldızlı",         Value: Model.StarredCount, Sub: "Önemli işaretledikleriniz",   Icon: "bi-star",              Bg: "#FFF6DD",                 Fg: "#B88A12", Action: "Starred"),
+        (Title: "Taslaklar",         Value: Model.DraftCount,   Sub: "Gönderilmeyi bekleyenler",    Icon: "bi-file-earmark-text", Bg: "var(--rose,#FBE7EE)",     Fg: "#C2476B", Action: "Drafts")
+    };
+
+    string Initial(string? s) => string.IsNullOrWhiteSpace(s) ? "?" : s.Substring(0, 1).ToUpper(tr);
+    var avatarClasses = new[] { "av-lav", "av-blue", "av-mint", "av-rose", "av-peach", "av-sun" };
+    string AvatarClass(string? s) { var h = 0; foreach (var c in s ?? "") h = (h * 31 + c) & 0x7fffffff; return avatarClasses[h % avatarClasses.Length]; }
+}
+
+<style>
+    .db { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+    .db-card { background:#fff; border-radius:22px; box-shadow:var(--shadow, 0 4px 24px rgba(91,80,170,.08)); padding:22px; }
+    .db-card h2 { font-size:17px; font-weight:800; margin:0 0 2px; letter-spacing:-.3px; }
+    .db-card .sub { color:var(--muted,#85899B); font-size:13px; margin-bottom:16px; }
+
+    .db-hero { position:relative; overflow:hidden; border-radius:24px; padding:28px 32px;
+               background:linear-gradient(135deg,#EFEBFC 0%,#E6EEFF 60%,#E6F6EF 100%); }
+    .db-hero h1 { font-size:26px; font-weight:800; letter-spacing:-.6px; margin:0 0 6px; }
+    .db-hero p { color:#5D6075; margin:0 0 16px; }
+    .db-hero .deco { position:absolute; right:-40px; top:-50px; width:260px; height:260px; border-radius:50%; background:rgba(255,255,255,.55); }
+    .db-hero .deco-ic { position:absolute; right:48px; top:50%; transform:translateY(-50%); font-size:92px; color:#8B7FD6; opacity:.85; }
+    .db-chips { display:flex; flex-wrap:wrap; gap:10px; position:relative; z-index:1; }
+    .db-chip { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:12px; background:rgba(255,255,255,.85);
+               font-weight:700; font-size:13.5px; color:var(--text,#303348); text-decoration:none; }
+    .db-chip.primary { background:var(--accent,#8B7FD6); color:#fff; }
+    .db-chip.primary:hover { background:var(--accent-dark,#7467C7); color:#fff; }
+
+    .db-stats { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
+    .db-stat { display:block; text-decoration:none; color:inherit; background:#fff; border-radius:20px; padding:18px; box-shadow:var(--shadow, 0 4px 24px rgba(91,80,170,.08));
+               transition:transform .2s, box-shadow .2s; }
+    .db-stat:hover { transform:translateY(-3px); color:inherit; }
+    .db-stat .ic { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; font-size:19px; margin-bottom:14px; }
+    .db-stat .num { font-size:30px; font-weight:800; letter-spacing:-1px; line-height:1; }
+    .db-stat .ttl { font-weight:700; font-size:14px; margin-top:6px; }
+    .db-stat .desc { color:var(--muted,#85899B); font-size:12px; margin-top:2px; }
+
+    .db-row { display:grid; grid-template-columns:1.6fr 1fr; gap:18px; }
+    .db-row.even { grid-template-columns:1.25fr 1fr; }
+    .db-tabs { display:inline-flex; background:var(--bg,#F8F9FD); border-radius:10px; padding:3px; }
+    .db-tabs button { border:0; background:transparent; padding:5px 14px; border-radius:8px; font-weight:700; font-size:12.5px; color:var(--muted,#85899B); }
+    .db-tabs button.on { background:#fff; color:var(--accent-dark,#7467C7); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+    .db-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+    .db-chart { position:relative; height:290px; }
+
+    .db-donut { position:relative; width:210px; height:210px; margin:0 auto 18px; }
+    .db-donut .mid { position:absolute; inset:0; display:grid; place-content:center; text-align:center; pointer-events:none; }
+    .db-donut .mid b { font-size:30px; font-weight:800; line-height:1; }
+    .db-donut .mid span { font-size:12px; color:var(--muted,#85899B); }
+    .db-legend { display:grid; gap:9px; }
+    .db-legend div { display:flex; align-items:center; gap:10px; font-size:13.5px; }
+    .db-legend i { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .db-legend .n { margin-left:auto; font-weight:700; }
+    .db-legend .p { width:44px; text-align:right; color:var(--muted,#85899B); font-size:12.5px; }
+
+    .db-msg { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border,#ECEBF5); text-decoration:none; color:inherit; }
+    .db-msg:last-child { border-bottom:0; }
+    .db-msg:hover { color:inherit; }
+    .db-msg .body { min-width:0; flex:1; }
+    .db-msg .subj { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .db-msg .who { font-size:12.5px; color:var(--muted,#85899B); }
+    .db-msg .tag { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:20px; background:var(--lavender,#EAE6FA); color:var(--accent-dark,#7467C7); white-space:nowrap; }
+    .db-msg .time { font-size:12px; color:var(--muted,#85899B); white-space:nowrap; min-width:64px; text-align:right; }
+    .db-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent,#8B7FD6); margin-left:6px; }
+
+    .db-quick { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .db-quick a { text-decoration:none; color:inherit; border-radius:16px; padding:16px; display:block; transition:transform .2s; }
+    .db-quick a:hover { transform:translateY(-2px); color:inherit; }
+    .db-quick i { font-size:20px; display:block; margin-bottom:10px; }
+    .db-quick b { display:block; font-size:14px; }
+    .db-quick span { font-size:12px; color:var(--muted,#85899B); }
+
+    @@media (max-width: 1199.98px) { .db-stats { grid-template-columns:repeat(3,1fr); } }
+    @@media (max-width: 991.98px) { .db-row, .db-row.even { grid-template-columns:1fr; } }
+    @@media (max-width: 575.98px) { .db-stats { grid-template-columns:repeat(2,1fr); } .db-hero { padding:22px; } .db-hero .deco-ic { display:none; } }
+</style>
+
+<div class="db">
+
+    <!-- Karşılama bandı -->
+    <section class="db-hero">
+        <span class="deco"></span>
+        <i class="bi bi-envelope-paper-heart-fill deco-ic"></i>
+        <h1>@greeting, @Model.FirstName! 👋</h1>
+        <p>E-posta hesabınızda bugün neler olduğunu birlikte inceleyelim.</p>
+        <div class="db-chips">
+            <a class="db-chip primary" asp-controller="Message" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i> Yeni Mesaj Oluştur</a>
+            <span class="db-chip"><i class="bi bi-inbox"></i> Bugün @Model.TodayCount yeni mesaj</span>
+            <span class="db-chip"><i class="bi bi-envelope"></i> @Model.UnreadCount okunmamış mesaj bekliyor</span>
+        </div>
+    </section>
+
+    <!-- İstatistik kartları -->
+    <section class="db-stats">
+        @foreach (var c in cards)
+        {
+            <a class="db-stat" asp-controller="Message" asp-action="@c.Action">
+                <div class="ic" style="background:@c.Bg;color:@c.Fg"><i class="bi @c.Icon"></i></div>
+                <div class="num">@c.Value</div>
+                <div class="ttl">@c.Title</div>
+                <div class="desc">@c.Sub</div>
+            </a>
+        }
+    </section>
+
+    <!-- Trafik + Kategori -->
+    <section class="db-row">
+        <div class="db-card">
+            <div class="db-head">
+                <div>
+                    <h2>Mesaj Trafiği</h2>
+                    <div class="sub">Gelen ve gönderilen mesajların günlere göre dağılımı</div>
+                </div>
+                <div class="db-tabs" id="rangeTabs">
+                    <button type="button" data-range="7" class="on">7 Gün</button>
+                    <button type="button" data-range="30">30 Gün</button>
+                </div>
+            </div>
+            <div class="db-chart"><canvas id="trafficChart"></canvas></div>
+        </div>
+
+        <div class="db-card">
+            <h2>Kategori Dağılımı</h2>
+            <div class="sub">Gelen mesajların kategorilere göre dağılımı</div>
+            @if (total == 0)
+            {
+                <div class="text-muted">Gösterilecek veri yok.</div>
+            }
+            else
+            {
+                <div class="db-donut">
+                    <canvas id="catChart"></canvas>
+                    <div class="mid"><b>@total</b><span>Toplam mesaj</span></div>
+                </div>
+                <div class="db-legend">
+                    @for (var i = 0; i < Model.Categories.Count; i++)
+                    {
+                        var c = Model.Categories[i];
+                        var pct = (int)Math.Round(c.Count * 100.0 / total);
+                        <div><i style="background:@palette[i % palette.Length]"></i><span>@c.Name</span><span class="n">@c.Count</span><span class="p">%@pct</span></div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- Son mesajlar + Hızlı işlemler -->
+    <section class="db-row even">
+        <div class="db-card">
+            <div class="db-head">
+                <div>
+                    <h2>Son Gelen Mesajlar</h2>
+                    <div class="sub">Gelen kutunuzdaki en yeni 5 mesaj</div>
+                </div>
+                <a asp-controller="Message" asp-action="Inbox" style="font-weight:700;font-size:13px">Tümünü Gör →</a>
+            </div>
+
+            @if (!Model.LastMessages.Any())
+            {
+                <div class="text-muted">Henüz mesajınız yok.</div>
+            }
+            @foreach (var m in Model.LastMessages)
+            {
+                <a class="db-msg" asp-controller="Message" asp-action="Detail" asp-route-id="@m.MessageId">
+                    <span class="avatar @AvatarClass(m.SenderEmail)">@Initial(m.SenderEmail)</span>
+                    <span class="body">
+                        <span class="subj @(m.IsRead ? "" : "fw-bold")">@m.Subject@if (!m.IsRead){<span class="db-dot"></span>}</span>
+                        <span class="who">@m.SenderEmail</span>
+                    </span>
+                    @if (m.Category != null) { <span class="tag">@m.Category.CategoryName</span> }
+                    <span class="time">@m.SendDate.ToString("d MMM HH:mm", tr)</span>
+                </a>
+            }
+        </div>
+
+        <div class="db-card">
+            <h2>Hızlı İşlemler</h2>
+            <div class="sub">Sık kullandığınız sayfalar</div>
+            <div class="db-quick">
+                <a asp-controller="Message" asp-action="CreateMessage" style="background:var(--lavender,#EAE6FA)"><i class="bi bi-pencil-square" style="color:#6F62C6"></i><b>Yeni Mesaj</b><span>Mesaj oluştur</span></a>
+                <a asp-controller="Message" asp-action="Inbox" style="background:var(--blue,#E8F2FF)"><i class="bi bi-inbox" style="color:#4A7CC2"></i><b>Gelen Kutusu</b><span>@Model.UnreadCount okunmamış</span></a>
+                <a asp-controller="Message" asp-action="Drafts" style="background:var(--mint,#E3F5EE)"><i class="bi bi-file-earmark-text" style="color:#3E9A77"></i><b>Taslaklar</b><span>@Model.DraftCount taslak</span></a>
+                <a asp-controller="Profile" asp-action="Index" style="background:var(--peach,#FDEEE6)"><i class="bi bi-person-circle" style="color:#C8774A"></i><b>Profilim</b><span>Bilgileri düzenle</span></a>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const labels   = @Json.Serialize(Model.TrafficLabels);
+            const received = @Json.Serialize(Model.TrafficReceived);
+            const sent     = @Json.Serialize(Model.TrafficSent);
+
+            const catLabels = @Json.Serialize(Model.Categories.Select(c => c.Name));
+            const catData   = @Json.Serialize(Model.Categories.Select(c => c.Count));
+            const palette   = @Json.Serialize(palette);
+
+            Chart.defaults.font.family = '"Plus Jakarta Sans", system-ui, sans-serif';
+            const isDark = document.documentElement.dataset.theme === 'dark';
+            Chart.defaults.color = isDark ? '#9A9DB2' : '#85899B';
+            Chart.defaults.borderColor = isDark ? '#2B2E42' : '#F0EFF8';
+            window.addEventListener('themechange', () => location.reload());
+
+            /* --- Trafik (çizgi) --- */
+            const ctx = document.getElementById('trafficChart');
+            const slice = n => ({ l: labels.slice(-n), r: received.slice(-n), s: sent.slice(-n) });
+            let d = slice(7);
+
+            const traffic = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: d.l,
+                    datasets: [
+                        { label: 'Gelen', data: d.r, borderColor: '#8B7FD6', backgroundColor: 'rgba(139,127,214,.15)', fill: true, tension: .3, pointRadius: 3 },
+                        { label: 'Gönderilen', data: d.s, borderColor: '#5CC09A', backgroundColor: 'rgba(92,192,154,.12)', fill: true, tension: .3, pointRadius: 3 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'top', align: 'start', labels: { usePointStyle: true, boxWidth: 8 } } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 } },
+                        x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }
+                    }
+                }
+            });
+
+            document.getElementById('rangeTabs').addEventListener('click', e => {
+                const b = e.target.closest('button[data-range]');
+                if (!b) return;
+                document.querySelectorAll('#rangeTabs button').forEach(x => x.classList.toggle('on', x === b));
+                const n = +b.dataset.range;
+                const s = slice(n);
+                traffic.data.labels = s.l;
+                traffic.data.datasets[0].data = s.r;
+                traffic.data.datasets[1].data = s.s;
+                traffic.update();
+            });
+
+            /* --- Kategori (halka) --- */
+            const cat = document.getElementById('catChart');
+            if (cat) {
+                new Chart(cat, {
+                    type: 'doughnut',
+                    data: { labels: catLabels, datasets: [{ data: catData, backgroundColor: catLabels.map((_, i) => palette[i % palette.length]), borderWidth: 3, borderColor: isDark ? '#1D1F2D' : '#fff' }] },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
+                });
+            }
+        })();
+    </script>
+}

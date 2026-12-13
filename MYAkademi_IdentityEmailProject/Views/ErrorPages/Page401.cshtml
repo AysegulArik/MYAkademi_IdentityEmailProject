@@ -1,4 +1,27 @@
-﻿
-@{
-    Layout = null;
-}
+﻿@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="tr">
+@await Component.InvokeAsync("_RegisterStyleComponentPartial")
+<body>
+    <div class="auth-bg" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span></div>
+
+    <main class="auth-page">
+        <div class="auth-card" style="max-width:520px; grid-template-columns:1fr;">
+            <section class="auth-form-wrap">
+                <div class="success-view">
+                    <div class="success-ic" style="background:var(--rose)">
+                        <i class="bi bi-person-lock" style="font-size:38px; color:var(--danger)"></i>
+                    </div>
+                    <h2>401</h2>
+                    <h2 style="font-size:20px">Giriş Gerekli</h2>
+                    <p>Bu sayfayı görmek için önce giriş yapmalısınız.</p>
+
+                    <a asp-controller="Login" asp-action="SignIn" class="btn-primary-x" style="margin-top:0; text-decoration:none">
+                        <span class="lbl">Giriş Yap</span><i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

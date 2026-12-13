@@ -5,7 +5,7 @@
 @using System.Text.RegularExpressions
 @{
     ViewData["Title"] = "Gelen Kutusu";
-    ViewData["ActiveMenu"] = "inbox";          // Sidebar'daki data-page="inbox" / data-menu="inbox" linkini aktif yapar
+    ViewData["ActiveMenu"] = "inbox";         
     Layout = "~/Views/MessageLayout/Index.cshtml";
 
     var messages = (Model ?? new List<MYAkademi_IdentityEmailProject.Entities.Message>())
@@ -25,7 +25,7 @@
         return string.Concat(parts.Take(2).Select(p => p[0])).ToUpper(Tr);
     }
 
-    // Aynı gönderen her zaman aynı renkte görünür
+    
     static string AvatarColor(string? key)
     {
         var h = 0;
@@ -33,7 +33,7 @@
         return AvatarColors[h % AvatarColors.Length];
     }
 
-    // HTML içerikten tek satırlık düz metin özet
+    
     static string Snippet(string? html, int max = 140)
     {
         if (string.IsNullOrWhiteSpace(html)) return "";
@@ -50,7 +50,7 @@
         _ => "tag-sistem"
     };
 
-    // Bugün → 10:42 · Dün → Dün · Bu yıl → 4 Kas · Eski → 12.03.2025
+   
     static string ShortTime(DateTime d)
     {
         var today = DateTime.Today;
@@ -59,7 +59,16 @@
         if (d.Year == today.Year) return d.ToString("d MMM", Tr);
         return d.ToString("dd.MM.yyyy", Tr);
     }
-}
+    static readonly string[] TagColors = { "#6F62C6", "#3E9A77", "#C8774A", "#4A7CC2", "#C2476B", "#B88A12", "#2F8FA8", "#8E5BB5", "#6B7385", "#5A8F45" };
+
+    
+    static string TagColor(string? name)
+    {
+    var h = 0;
+    foreach (var c in name ?? "") h = (h * 31 + c) & 0x7fffffff;
+    return TagColors[h % TagColors.Length];
+    }
+       }
 
 @Html.AntiForgeryToken()
 
@@ -95,6 +104,7 @@
             <button type="button" class="tool-btn" id="bulkRead" title="Okundu olarak işaretle" disabled><i class="bi bi-envelope-open"></i></button>
             <button type="button" class="tool-btn" id="bulkUnread" title="Okunmadı olarak işaretle" disabled><i class="bi bi-envelope"></i></button>
             <button type="button" class="tool-btn" id="bulkDelete" title="Sil" disabled><i class="bi bi-trash3"></i></button>
+            <button type="button" class="tool-btn" id="sortBtn" title="Sıralama: yeniden eskiye"><i class="bi bi-sort-down"></i></button>
             <button type="button" class="tool-btn" id="refreshBtn" title="Yenile"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
 
@@ -103,23 +113,23 @@
             @foreach (var m in messages)
             {
                 var snippet = Snippet(m.MessageDetail);
-                var search = $"{m.SenderEmail} {m.SenderEmail} {m.Subject} {snippet}".ToLower(Tr);
-                var detailUrl = Url.Action("Detail", "Inbox", new { id = m.MessageId }) ?? $"/Inbox/Detail/{m.MessageId}";
+               var search = $"{m.SenderEmail} {m.ReceiverEmail} {m.Subject} {snippet}".ToLower(Tr);
+                var detailUrl = Url.Action("Detail", "Message", new { id = m.MessageId }) ?? $"/Message/Detail/{m.MessageId}";
 
                 <article class="msg-item @(m.IsRead ? "" : "unread")"
                          data-id="@m.MessageId"
                          data-href="@detailUrl"
                          data-unread="@(m.IsRead ? "0" : "1")"
-                      @*    data-starred="@(m.IsStarred ? "1" : "0")"
-                         data-attach="@(m.AttachmentCount > 0 ? "1" : "0")"
-                         data-tag="@m.Label" *@
+                         data-starred="@(m.IsFavorite ? "1" : "0")"
+                         data-tag="@m.Category?.CategoryName"
                          data-search="@search"
+                         data-date="@(new DateTimeOffset(m.SendDate).ToUnixTimeSeconds())"
                          tabindex="0" title="Mesajı aç">
                     <div class="lead">
                         <input type="checkbox" class="m-check row-check" aria-label="Seç">
-                     @*    <button class="star-btn @(m.IsStarred ? "on" : "")" type="button" aria-label="Yıldızla">
-                            <i class="bi @(m.IsStarred ? "bi-star-fill" : "bi-star")"></i>
-                        </button> *@
+                        <button class="star-btn @(m.IsFavorite ? "on" : "")" type="button" aria-label="Yıldızla">
+                            <i class="bi @(m.IsFavorite ? "bi-star-fill" : "bi-star")"></i>
+                        </button>
                     </div>
                     <span class="avatar @AvatarColor(m.SenderEmail)">@Initials(m.SenderEmail)</span>
                     <div class="mi-sender">
@@ -133,16 +143,13 @@
                         <span class="subject">@m.Subject</span>
                         <span class="snippet">@snippet</span>
                     </div>
-                    @* <div class="mi-meta">
-                        @if (!string.IsNullOrEmpty(m.Label))
-                        {
-                            <span class="tag @LabelClass(m.Label)">@m.Label</span>
-                        }
-                        @if (m.AttachmentCount > 0)
-                        {
-                            <i class="bi bi-paperclip attach-ic" title="@m.AttachmentCount ek"></i>
-                        }
-                    </div> *@
+                   <div class="mi-meta">
+                       @if (m.Category != null)
+                       {
+                         var tagColor = TagColor(m.Category.CategoryName);
+                        <span class="tag" style="background:@(tagColor)22;color:@tagColor">@m.Category.CategoryName</span>
+                       }
+                   </div>
                     <span class="time" title="@(m.SendDate.ToString("d MMMM yyyy, dddd HH:mm", Tr))">@ShortTime(m.SendDate)</span>
                 </article>
             }
@@ -179,15 +186,11 @@
            ====================================================================== */
         (() => {
             const { $, $$, showToast, setBadge } = window.Mailora;
-
-            /* Backend action'ları hazır olunca URL'leri girin (POST, AntiForgery token otomatik eklenir).
-               Boş bırakılırsa işlemler yalnızca arayüzde uygulanır.
-               Gönderilen alanlar: star → id, starred | read/unread/delete → ids (çoklu) */
             const ENDPOINTS = {
-                star:   '',   // ör. '/Inbox/ToggleStar'
-                read:   '',   // ör. '/Inbox/MarkAsRead'
-                unread: '',   // ör. '/Inbox/MarkAsUnread'
-                delete: ''    // ör. '/Inbox/Delete'
+                star:   '@Url.Action("ToggleStar", "Message")',
+                read:   '@Url.Action("MarkAsRead", "Message")',
+                unread: '@Url.Action("MarkAsUnread", "Message")',
+                delete: '@Url.Action("MoveToTrash", "Message")'
             };
             const PER_PAGE = 10;
 
@@ -196,6 +199,7 @@
                 filter: ['all', 'unread', 'starred', 'attach'].includes(params.get('filter')) ? params.get('filter') : 'all',
                 label: params.get('label') || null,
                 query: params.get('q') || '',
+                sort: 'desc',
                 page: 1,
                 selectedId: null,
                 checked: new Set()
@@ -239,6 +243,9 @@
 
             /* --- Ana çizim --- */
             function render() {
+                rows()
+                    .sort((a, b) => state.sort === 'asc' ? a.dataset.date - b.dataset.date : b.dataset.date - a.dataset.date)
+                    .forEach(r => listEl.insertBefore(r, $('#emptyInbox')));
                 const all = filtered();
                 const visible = new Set(pageRows(all));
                 const total = rows().length;
@@ -258,8 +265,8 @@
                 const unread = rows().filter(r => isOn(r, 'unread')).length;
                 const starred = rows().filter(r => isOn(r, 'starred')).length;
                 const sub = $('#inboxSub');
-                sub.textContent = `totalmesaj{sub.dataset.email ? ' · ' + sub.dataset.email : ''}`;
-                ('#unreadPill').textContent=`{unread} okunmamış`;
+                sub.textContent = `${total} mesaj${sub.dataset.email ? ' · ' + sub.dataset.email : ''}`;
+                $('#unreadPill').textContent = `${unread} okunmamış`;
                 setBadge('badgeInbox', unread);
                 setBadge('badgeStarred', starred);
 
@@ -272,10 +279,10 @@
                 const pc = pageCount(all.length);
                 const start = all.length ? (state.page - 1) * PER_PAGE + 1 : 0;
                 const end = Math.min(state.page * PER_PAGE, all.length);
-                ('#rangeInfo').textContent=`{start}–${end} / ${all.length} mesaj`;
+                $('#rangeInfo').textContent = `${start}–${end} / ${all.length} mesaj`;
 
                 let html = `<button type="button" data-p="prev" ${state.page === 1 ? 'disabled' : ''} aria-label="Önceki"><i class="bi bi-chevron-left"></i></button>`;
-                for (let i = 1; i <= pc; i++) html += `<button type="button" data-p="i"class="{i === state.page ? 'active' : ''}">${i}</button>`;
+                for (let i = 1; i <= pc; i++) html += `<button type="button" data-p="${i}" class="${state.page === i ? 'active' : ''}">${i}</button>`;
                 html += `<button type="button" data-p="next" ${state.page === pc ? 'disabled' : ''} aria-label="Sonraki"><i class="bi bi-chevron-right"></i></button>`;
                 $('#pager').innerHTML = html;
             }
@@ -290,7 +297,7 @@
                 };
                 const chips = [['all', 'Tümü'], ['unread', 'Okunmamış'], ['starred', 'Yıldızlı'], ['attach', 'Ekli']];
                 let html = chips.map(([k, t]) =>
-                    `<button type="button" class="chip state.filter===k?'active':''"data-filter="{k}">t<spanclass="n">{c[k]}</span></button>`
+                   `<button type="button" class="chip ${state.filter === k ? 'active' : ''}" data-filter="${k}">${t}<span class="n">${c[k]}</span></button>`
                 ).join('');
                 if (state.label) {
                     html += `<button type="button" class="chip active" data-clear-label="1"><i class="bi bi-tag-fill"></i> ${window.Mailora.escapeHtml(state.label)} <i class="bi bi-x"></i></button>`;
@@ -305,7 +312,7 @@
                 const all = $('#checkAll');
                 all.checked = ids.length > 0 && onPage === ids.length;
                 all.indeterminate = onPage > 0 && onPage < ids.length;
-                ('#selInfo').textContent=n?`{n} mesaj seçildi` : 'Tümünü seç';
+                $('#selInfo').textContent = n ? `${n} mesaj seçildi` : 'Tümünü seç';
                 ['#bulkRead', '#bulkUnread', '#bulkDelete'].forEach(s => { $(s).disabled = !n; });
             }
 
@@ -354,7 +361,6 @@
                 });
             }
 
-            // Silme: 5 sn "Geri Al" imkânı, sonra sunucuya gönderilir
             function deleteRows(ids) {
                 const targets = rows().filter(r => ids.includes(rowId(r)));
                 if (!targets.length) return;
@@ -419,6 +425,15 @@
             $('#bulkRead').addEventListener('click', () => bulkMark(false));
             $('#bulkUnread').addEventListener('click', () => bulkMark(true));
             $('#bulkDelete').addEventListener('click', () => deleteRows([...state.checked]));
+            $('#sortBtn').addEventListener('click', e => {
+              const btn = e.currentTarget;
+              state.sort = state.sort === 'desc' ? 'asc' : 'desc';
+              btn.title = state.sort === 'desc' ? 'Sıralama: yeniden eskiye' : 'Sıralama: eskiden yeniye';
+              $('i', btn).className = state.sort === 'desc' ? 'bi bi-sort-down' : 'bi bi-sort-up';
+              state.page = 1;
+              render();
+              showToast(state.sort === 'desc' ? 'Yeniden eskiye sıralandı.' : 'Eskiden yeniye sıralandı.', 'bi-sort-down');
+             });
             $('#refreshBtn').addEventListener('click', e => {
                 const ic = $('i', e.currentTarget);
                 ic.style.transition = 'transform .6s';
@@ -456,7 +471,7 @@
                 if (r && e.key === 'Enter' && !e.target.closest('input, button')) openRow(r);
             });
 
-            // Klavye ile gezinme: j / ↓ sonraki, k / ↑ önceki, Enter aç
+          
             function moveCursor(dir) {
                 const list = filtered();
                 if (!list.length) return;
@@ -475,11 +490,11 @@
                 if (e.key === 'k' || e.key === 'ArrowUp')   { e.preventDefault(); moveCursor(-1); }
             });
 
-            /* --- Layout bağlantıları (navbar arama + sidebar etiketleri) --- */
+           
             window.Mailora.onSearch = value => setQuery(value, 'global');
             window.Mailora.onLabel = label => { state.label = label; state.page = 1; render(); };
 
-            /* --- Başlangıç --- */
+           
             setQuery(state.query, 'init');
         })();
     </script>

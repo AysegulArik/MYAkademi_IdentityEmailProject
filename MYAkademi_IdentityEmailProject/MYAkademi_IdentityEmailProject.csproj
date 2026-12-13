@@ -4,9 +4,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>6cce5512-f815-4586-bcd3-3c9a11cc720e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    
+    <PackageReference Include="HtmlSanitizer" Version="11.0.26" />
+    
+    <PackageReference Include="MailKit" Version="5.0.0" />
     
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />

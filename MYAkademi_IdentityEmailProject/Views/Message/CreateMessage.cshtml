@@ -1,26 +1,26 @@
-﻿@model MYAkademi_IdentityEmailProject.Entities.Message
+﻿@model MYAkademi_IdentityEmailProject.Models.CreateMessageViewModel
 
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
     ViewData["Title"] = "Yeni Mesaj";
-    ViewData["ActiveMenu"] = "compose";        // Sidebar'daki data-page="compose" / data-menu="compose" linkini aktif yapar
+    ViewData["ActiveMenu"] = "compose";        
     Layout = "~/Views/MessageLayout/Index.cshtml";
 
-    // Controller'da: ViewBag.Categories = List<SelectListItem>
+   
     var categories = ViewBag.Categories as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
 
     var userName = User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "";
     var userEmail = User.FindFirstValue(ClaimTypes.Email) ?? "";
 
-    // Sunucu tarafı (ModelState) hataları
+    
     string ErrClass(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? "has-error" : "";
     string? ErrText(string key) => ViewData.ModelState.TryGetValue(key, out var e) ? e.Errors.FirstOrDefault()?.ErrorMessage : null;
     var generalError = ErrText(string.Empty);   // ModelState.AddModelError("", "...") ile eklenen genel hata
 }
 
 <style>
-    /* Kategori dropdown'u — compose satırlarıyla uyumlu sade görünüm */
+   
     .cmp-select-wrap {
         position: relative;
         flex: 1;
@@ -86,8 +86,8 @@
         </div>
     </div>
 
-    @* Controller adınız farklıysa asp-controller ekleyin: asp-controller="Message" *@
-    <form class="cmp-card" id="cmpForm" asp-action="Create" method="post" novalidate autocomplete="off">
+
+    <form class="cmp-card" id="cmpForm" asp-controller="Message" asp-action="CreateMessage" method="post" novalidate autocomplete="off">
 
         <!-- Alıcı, kategori & konu -->
         <div class="cmp-fields">
@@ -191,6 +191,7 @@
                 @Html.Raw(Model?.MessageDetail)
             </div>
             <input type="hidden" asp-for="MessageDetail" id="cmpContent">
+            <input type="hidden" asp-for="DraftId" /> 
             <div class="cmp-counter" id="cmpCounter">0 kelime · 0 karakter</div>
             <div class="cmp-err">@ErrText(nameof(Model.MessageDetail))</div>
         </div>
@@ -198,6 +199,7 @@
         <!-- Alt işlem çubuğu -->
         <div class="cmp-actions">
             <button type="submit" class="btn-send" id="cmpSend"><span class="lbl"><i class="bi bi-send-fill"></i> Mesajı Gönder</span></button>
+            <button type="submit" name="submitType" value="draft" class="btn-soft" id="cmpDraft"><i class="bi bi-file-earmark-text"></i> Taslak Kaydet</button>
             <button type="button" class="btn-soft danger" id="cmpClear"><i class="bi bi-x-circle"></i> Temizle</button>
             <span class="cmp-hint"><span class="kbd-s">Ctrl</span> + <span class="kbd-s">Enter</span> ile gönder</span>
         </div>
@@ -269,13 +271,14 @@
             }
 
             function updateCounter() {
-                const text = editor.innerText.replace(/ /g, ' ').trim();
+                const text = editor.innerText.replace(/\u00a0/g, ' ').trim();
                 const words = text ? text.split(/\s+/).length : 0;
-                ('#cmpCounter').textContent=`{words.toLocaleString('tr-TR')} kelime · ${text.length.toLocaleString('tr-TR')} karakter`;
+                $('#cmpCounter').textContent = `${words.toLocaleString('tr-TR')} kelime · ${text.length.toLocaleString('tr-TR')} karakter`;
+
             }
 
             editor.addEventListener('input', () => { syncContent(); updateCounter(); clearFieldError($('#rowBody')); markDirty(); });
-            editor.addEventListener('paste', e => {      // dışarıdan gelen biçimleri temizle
+            editor.addEventListener('paste', e => {   
                 const text = (e.clipboardData || window.clipboardData).getData('text/plain');
                 e.preventDefault();
                 document.execCommand('insertText', false, text);
@@ -308,7 +311,7 @@
                 editor.focus(); restoreSelection();
                 const sel = window.getSelection();
                 if (!sel.rangeCount || sel.isCollapsed || !editor.contains(sel.anchorNode)) {
-                    document.execCommand('insertHTML', false, `<a href="escapeHtml(url)">{escapeHtml(raw)}</a>&nbsp;`);
+                    document.execCommand('insertHTML', false, `<a href="${escapeHtml(url)}">${escapeHtml(raw)}</a>&nbsp;`);
                 } else {
                     document.execCommand('createLink', false, url);
                 }
@@ -324,7 +327,7 @@
                 STATE_CMDS.forEach(c => {
                     let on = false;
                     if (inEditor) { try { on = document.queryCommandState(c); } catch (e) { on = false; } }
-                    (`[data-cmd="{c}"]`, tb)?.classList.toggle('active', on);
+                    $(`[data-cmd="${c}"]`, tb)?.classList.toggle('active', on);
                 });
                 let block = '';
                 if (inEditor) { try { block = String(document.queryCommandValue('formatBlock') || '').toLowerCase().replace(/[<>]/g, ''); } catch (e) { block = ''; } }
@@ -332,13 +335,13 @@
             }
 
             function togglePop(name, btn) {
-                const pop = (`[data-pop-for="{name}"]`);
+                const pop = $(`[data-pop-for="${name}"]`);
                 const willOpen = !pop.classList.contains('show');
                 closePops();
                 if (!willOpen) return;
                 pop.classList.add('show');
                 btn.classList.add('open');
-                pop.style.left = '0px';                                   // ekran dışına taşmayı engelle
+                pop.style.left = '0px';                                   
                 const over = pop.getBoundingClientRect().right - (window.innerWidth - 12);
                 if (over > 0) pop.style.left = `${-over}px`;
                 if (name === 'link') setTimeout(() => $('#tbLinkInput').focus(), 30);
@@ -401,14 +404,19 @@
                 to.value = to.value.trim();
                 syncContent();
                 if (sending) { e.preventDefault(); return; }
-                if (!validate()) { e.preventDefault(); showToast('Lütfen işaretli alanları kontrol edin.', 'bi-exclamation-circle'); return; }
+
+                const isDraft = e.submitter && e.submitter.value === 'draft';
+
+               if (isDraft) { dirty = false; return; }   
+
+               if (!validate()) { e.preventDefault(); showToast('Lütfen işaretli alanları kontrol edin.', 'bi-exclamation-circle'); return; }
 
                 sending = true; dirty = false;
                 const btn = $('#cmpSend');
                 btn.disabled = true;
                 $('.lbl', btn).innerHTML = '<span class="spin"></span> Gönderiliyor…';
                 updateStatus();
-                // Form normal şekilde POST edilir → Controller'daki Create(CreateMessageViewModel model)
+                
             });
 
             /* --- Temizle (onaylı) --- */
@@ -442,7 +450,7 @@
                 if (e.key === 'Escape') { closePops(); closeClear(); }
             });
 
-            // Kaydedilmemiş içerikle sayfadan çıkarken uyar
+            
             window.addEventListener('beforeunload', e => { if (dirty && !sending) { e.preventDefault(); e.returnValue = ''; } });
 
             /* --- Başlangıç --- */
@@ -455,7 +463,7 @@
             const generalError = @Json.Serialize(generalError);
             if (generalError) showToast(escapeHtml(generalError), 'bi-exclamation-circle');
 
-            // İlk hatalı alana ya da boş alana odaklan
+            
             const firstErr = $('#compose .has-error input, #compose .has-error select, #compose .has-error .cmp-editor');
             if (firstErr) firstErr.focus();
             else if (window.innerWidth >= 768) (!to.value ? to : !category.value ? category : !subject.value ? subject : editor).focus();

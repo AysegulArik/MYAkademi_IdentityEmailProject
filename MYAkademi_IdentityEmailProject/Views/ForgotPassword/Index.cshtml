@@ -1,0 +1,46 @@
+﻿@model ForgotPasswordViewModel
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="tr">
+@await Component.InvokeAsync("_RegisterStyleComponentPartial")
+<body>
+    <div class="auth-bg" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span></div>
+    <main class="auth-page">
+        <div class="auth-card">
+            @await Component.InvokeAsync("_LoginBrandComponentPartial")
+            <section class="auth-form-wrap">
+                <div class="form-head">
+                    <h1>Şifremi Unuttum</h1>
+                    <p>Hesabınıza ait e-posta adresini girin, size şifre yenileme bağlantısı gönderelim.</p>
+                </div>
+
+                @if (ViewBag.Sent == true)
+                {
+                    <div class="alert alert-success">
+                        Bu adres sistemde kayıtlıysa, şifre yenileme bağlantısı gönderildi. Gelen kutunuzu kontrol edin.
+                    </div>
+                }
+
+                <form method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="field">
+                        <label for="email">E-posta <span class="req">*</span></label>
+                        <div class="input-wrap">
+                            <i class="bi bi-envelope lead"></i>
+                            <input class="a-input" id="email" asp-for="Email" type="email" placeholder="ad.soyad@ornek.com" autocomplete="email">
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn-primary-x">
+                        <span class="lbl">Bağlantı Gönder</span><i class="bi bi-arrow-right"></i>
+                    </button>
+
+                    <div class="form-foot"><a asp-controller="Login" asp-action="SignIn">Giriş sayfasına dön</a></div>
+                </form>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

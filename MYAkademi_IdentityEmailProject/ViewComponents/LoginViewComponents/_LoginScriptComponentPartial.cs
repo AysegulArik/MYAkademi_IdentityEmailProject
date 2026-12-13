@@ -1,9 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 
-namespace MYAkademi_IdentityEmailProject.ViewComponents
+namespace MYAkademi_IdentityEmailProject.ViewComponents.LoginViewComponents
 {
-    public class _MessageLayoutSidebarComponentPartial : ViewComponent
-
+    public class _LoginScriptComponentPartial : ViewComponent
     {
         public IViewComponentResult Invoke()
         {

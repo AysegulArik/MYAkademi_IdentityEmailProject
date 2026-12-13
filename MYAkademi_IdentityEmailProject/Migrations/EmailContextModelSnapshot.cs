@@ -86,6 +86,15 @@ namespace MYAkademi_IdentityEmailProject.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<int?>("ValidCode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ValidCodeAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ValidCodeCreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
@@ -124,13 +133,28 @@ namespace MYAkademi_IdentityEmailProject.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MessageId"));
 
-                    b.Property<int>("CategoryId")
+                    b.Property<int?>("CategoryId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsDeletedByReceiver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeletedBySender")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTrashedByReceiver")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTrashedBySender")
                         .HasColumnType("bit");
 
                     b.Property<string>("MessageDetail")
@@ -296,9 +320,7 @@ namespace MYAkademi_IdentityEmailProject.Migrations
                 {
                     b.HasOne("MYAkademi_IdentityEmailProject.Entities.Category", "Category")
                         .WithMany("Messages")
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CategoryId");
 
                     b.Navigation("Category");
                 });

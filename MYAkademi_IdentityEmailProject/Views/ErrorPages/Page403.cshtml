@@ -1,4 +1,36 @@
-﻿
-@{
-    Layout = null;
-}
+﻿@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="tr">
+@await Component.InvokeAsync("_RegisterStyleComponentPartial")
+<body>
+    <div class="auth-bg" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span></div>
+
+    <main class="auth-page">
+        <div class="auth-card" style="max-width:520px; grid-template-columns:1fr;">
+            <section class="auth-form-wrap">
+                <div class="success-view">
+                    <div class="success-ic" style="background:var(--rose)">
+                        <i class="bi bi-slash-circle" style="font-size:38px; color:var(--danger)"></i>
+                    </div>
+                    <h2>403</h2>
+                    <h2 style="font-size:20px">Erişim Engellendi</h2>
+                    <p>Bu sayfayı görüntüleme yetkiniz yok.</p>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                   {
+                    <a asp-controller="Message" asp-action="Inbox" class="btn-primary-x" style="margin-top:0; text-decoration:none">
+                       <span class="lbl">Gelen Kutusuna Dön</span><i class="bi bi-arrow-right"></i>
+                    </a>
+                   }
+                 else
+                  {
+                    <a asp-controller="Login" asp-action="SignIn" class="btn-primary-x" style="margin-top:0; text-decoration:none">
+                      <span class="lbl">Giriş Sayfasına Dön</span><i class="bi bi-arrow-right"></i>
+                   </a>
+                  }
+                </div>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

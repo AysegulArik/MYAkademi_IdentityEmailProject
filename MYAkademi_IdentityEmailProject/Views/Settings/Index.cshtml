@@ -1,0 +1,35 @@
+﻿@model ChangePasswordViewModel
+@{
+    ViewData["Title"] = "Ayarlar";
+    ViewData["ActiveMenu"] = "settings";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+}
+
+<section class="panel p-4" style="max-width:560px">
+    <h1 style="font-size:22px">Şifre Değiştir</h1>
+    <p class="text-muted">Güvenliğiniz için önce mevcut şifrenizi girin.</p>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert alert-success">@ok</div>
+    }
+
+    <form method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="CurrentPassword" class="form-label">Mevcut Şifre</label>
+            <input asp-for="CurrentPassword" class="form-control" type="password" autocomplete="current-password" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="NewPassword" class="form-label">Yeni Şifre</label>
+            <input asp-for="NewPassword" class="form-control" type="password" autocomplete="new-password" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="NewPasswordConfirm" class="form-label">Yeni Şifre Tekrar</label>
+            <input asp-for="NewPasswordConfirm" class="form-control" type="password" autocomplete="new-password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Şifreyi Değiştir</button>
+    </form>
+</section>

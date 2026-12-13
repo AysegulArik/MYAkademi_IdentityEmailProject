@@ -1,0 +1,11 @@
+﻿<script>
+    document.querySelectorAll('[data-eye]').forEach(btn => btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.eye);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        btn.title = show ? 'Şifreyi gizle' : 'Şifreyi göster';
+        btn.setAttribute('aria-label', btn.title);
+        input.focus({ preventScroll: true });
+    }));
+</script>

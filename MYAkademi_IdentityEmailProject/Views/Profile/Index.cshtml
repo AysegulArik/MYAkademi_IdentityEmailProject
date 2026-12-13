@@ -1,0 +1,261 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+    ViewData["ActiveMenu"] = "profile";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var fullName = $"{Model.Name} {Model.Surname}".Trim();
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpperInvariant();
+    var pwErrors = (TempData["PwErrors"] as string)?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+
+    var stats = new[]
+    {
+        (Title: "Alınan Mesaj",     Value: Model.ReceivedCount, Icon: "bi-inbox",    Bg: "var(--blue,#E8F2FF)",     Fg: "#4A7CC2"),
+        (Title: "Gönderilen Mesaj", Value: Model.SentCount,     Icon: "bi-send",     Bg: "var(--lavender,#EAE6FA)", Fg: "#6F62C6"),
+        (Title: "Okunmamış",        Value: Model.UnreadCount,   Icon: "bi-envelope", Bg: "var(--peach,#FDEEE6)",    Fg: "#C8774A"),
+        (Title: "Yıldızlı",         Value: Model.StarredCount,  Icon: "bi-star",     Bg: "#FFF6DD",                 Fg: "#B88A12")
+    };
+}
+
+<style>
+    .pr { max-width:1180px; margin:0 auto; display:grid; gap:18px; }
+    .pr-card { background:#fff; border-radius:22px; box-shadow:var(--shadow,0 4px 24px rgba(91,80,170,.08)); padding:24px; }
+    .pr-card h2 { font-size:17px; font-weight:800; margin:0 0 2px; letter-spacing:-.3px; }
+    .pr-card .sub { color:var(--muted,#85899B); font-size:13px; margin-bottom:18px; }
+
+    .pr-cover { padding:0; overflow:hidden; }
+    .pr-band { height:120px; background:linear-gradient(135deg,#EFEBFC 0%,#E6EEFF 55%,#E6F6EF 100%); position:relative; }
+    .pr-band::after { content:""; position:absolute; right:-40px; top:-60px; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,.55); }
+    .pr-id { display:flex; align-items:flex-end; gap:18px; padding:0 28px 22px; margin-top:-48px; position:relative; flex-wrap:wrap; }
+    .pr-avatar { position:relative; width:104px; height:104px; border-radius:50%; border:4px solid #fff; background:var(--lavender,#EAE6FA);
+                 display:grid; place-items:center; font-size:32px; font-weight:800; color:#6F62C6; box-shadow:0 8px 24px rgba(91,80,170,.18); flex-shrink:0; }
+    .pr-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .pr-cam { position:absolute; right:-2px; bottom:2px; width:34px; height:34px; border-radius:50%; background:var(--accent,#8B7FD6); color:#fff;
+              display:grid; place-items:center; border:3px solid #fff; cursor:pointer; font-size:14px; }
+    .pr-cam:hover { background:var(--accent-dark,#7467C7); }
+    .pr-name { flex:1; min-width:200px; padding-bottom:6px; }
+    .pr-name h1 { font-size:24px; font-weight:800; letter-spacing:-.5px; margin:0; }
+    .pr-name .un { color:var(--muted,#85899B); font-size:14px; }
+    .pr-name .mail { color:#5D6075; font-size:13.5px; overflow-wrap:anywhere; }
+    .pr-badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:20px; background:var(--mint,#E3F5EE); color:#3E9A77; font-size:12.5px; font-weight:700; margin-bottom:8px; }
+
+    .pr-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    .pr-stat { background:#fff; border-radius:20px; box-shadow:var(--shadow,0 4px 24px rgba(91,80,170,.08)); padding:18px; display:flex; align-items:center; gap:14px; }
+    .pr-stat .ic { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:19px; flex-shrink:0; }
+    .pr-stat .n { font-size:26px; font-weight:800; line-height:1; letter-spacing:-.8px; }
+    .pr-stat .t { font-size:12.5px; color:var(--muted,#85899B); margin-top:3px; }
+
+    .pr-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:18px; align-items:start; }
+    .pr-label { display:block; font-size:12.5px; font-weight:700; color:#5D6075; margin-bottom:6px; }
+    .pr-input { width:100%; height:46px; border-radius:13px; border:1.5px solid var(--border,#ECEBF5); background:var(--bg,#F8F9FD); padding:0 14px; font:inherit; outline:none; transition:border-color .2s, box-shadow .2s, background .2s; }
+    textarea.pr-input { height:auto; padding:12px 14px; resize:vertical; }
+    .pr-input:focus { background:#fff; border-color:#BFB6EE; box-shadow:0 0 0 4px rgba(139,127,214,.13); }
+    .pr-input:disabled { background:#F1F1F7; color:#8D90A3; }
+    .pr-hint { font-size:12px; color:var(--muted,#85899B); margin-top:5px; }
+    .pr-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+    .pr-field { margin-bottom:14px; }
+    .pr-row .pr-field { margin-bottom:0; }
+    .pr-save { height:46px; padding:0 22px; border:0; border-radius:13px; font-weight:700; color:#fff;
+               background:linear-gradient(135deg,#9C91E2,var(--accent,#8B7FD6) 50%,var(--accent-dark,#7467C7)); box-shadow:0 8px 20px rgba(139,127,214,.35); }
+    .pr-save:hover { filter:brightness(1.05); }
+
+    .pr-pw { position:relative; }
+    .pr-pw .pr-input { padding-right:46px; }
+    .pr-eye { position:absolute; right:6px; top:5px; width:36px; height:36px; border:0; background:transparent; border-radius:10px; color:#8D90A3; }
+    .pr-eye:hover { background:var(--lavender,#EAE6FA); color:var(--accent-dark,#7467C7); }
+    .pr-rules { list-style:none; margin:4px 0 16px; padding:12px 14px; border-radius:13px; background:var(--bg,#F8F9FD); display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font-size:12.5px; color:var(--muted,#85899B); }
+    .pr-rules li { display:flex; align-items:center; gap:7px; }
+    .pr-rules li.ok { color:#3E9A77; font-weight:600; }
+    .pr-alert { border-radius:13px; padding:11px 14px; font-size:13.5px; margin-bottom:14px; }
+    .pr-alert.ok { background:var(--mint,#E3F5EE); color:#2F7F62; }
+    .pr-alert.err { background:var(--rose,#FBE7EE); color:#C2476B; }
+
+    @@media (max-width: 991.98px) { .pr-grid { grid-template-columns:1fr; } .pr-stats { grid-template-columns:repeat(2,1fr); } }
+    @@media (max-width: 575.98px) { .pr-row { grid-template-columns:1fr; } .pr-rules { grid-template-columns:1fr; } }
+</style>
+
+<div class="pr">
+
+  
+    <section class="pr-card pr-cover">
+        <div class="pr-band"></div>
+        <div class="pr-id">
+            <div class="pr-avatar">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img id="prPreview" src="@Model.ImageUrl" alt="" />
+                }
+                else
+                {
+                    <span id="prInitials">@initials</span>
+                }
+                <label class="pr-cam" for="Photo" title="Fotoğrafı değiştir"><i class="bi bi-camera"></i></label>
+            </div>
+            <div class="pr-name">
+                <span class="pr-badge"><i class="bi bi-patch-check-fill"></i> Doğrulanmış Hesap</span>
+                <h1>@fullName</h1>
+                <div class="un">@@@Model.UserName</div>
+                <div class="mail"><i class="bi bi-envelope"></i> @Model.Email</div>
+            </div>
+        </div>
+    </section>
+
+   
+    <section class="pr-stats">
+        @foreach (var s in stats)
+        {
+            <div class="pr-stat">
+                <div class="ic" style="background:@s.Bg;color:@s.Fg"><i class="bi @s.Icon"></i></div>
+                <div><div class="n">@s.Value</div><div class="t">@s.Title</div></div>
+            </div>
+        }
+    </section>
+
+    <div class="pr-grid">
+
+       
+        <section class="pr-card">
+            <h2>Kişisel Bilgiler</h2>
+            <div class="sub">Hesabınızda görünen temel bilgiler</div>
+
+            @if (TempData["Success"] is string ok)
+            {
+                <div class="pr-alert ok">@ok</div>
+            }
+
+            <form id="profileForm" method="post" enctype="multipart/form-data" asp-action="Index">
+                <div asp-validation-summary="All" class="pr-alert err" style="padding:0 14px"></div>
+
+                <input asp-for="Photo" type="file" id="Photo" accept=".jpg,.jpeg,.png,.webp" hidden />
+
+                <div class="pr-row">
+                    <div class="pr-field">
+                        <label asp-for="Name" class="pr-label">Ad</label>
+                        <input asp-for="Name" class="pr-input" maxlength="50" />
+                    </div>
+                    <div class="pr-field">
+                        <label asp-for="Surname" class="pr-label">Soyad</label>
+                        <input asp-for="Surname" class="pr-input" maxlength="50" />
+                    </div>
+                </div>
+                <div class="pr-row">
+                    <div class="pr-field">
+                        <label class="pr-label">Kullanıcı adı</label>
+                        <input class="pr-input" value="@Model.UserName" disabled />
+                        <div class="pr-hint">Kullanıcı adı değiştirilemez.</div>
+                    </div>
+                    <div class="pr-field">
+                        <label class="pr-label">E-posta</label>
+                        <input class="pr-input" value="@Model.Email" disabled />
+                        <div class="pr-hint">Giriş bilgisi olduğu için değiştirilemez.</div>
+                    </div>
+                </div>
+                <div class="pr-field">
+                    <label asp-for="Description" class="pr-label">Hakkımda</label>
+                    <textarea asp-for="Description" class="pr-input" rows="4" maxlength="300" placeholder="Kendinizden kısaca bahsedin..."></textarea>
+                    <div class="pr-hint">En fazla 300 karakter. JPG, PNG veya WEBP fotoğraf en fazla 2 MB.</div>
+                </div>
+
+                <div class="text-end">
+                    <button type="submit" class="pr-save"><i class="bi bi-check2"></i> Değişiklikleri Kaydet</button>
+                </div>
+            </form>
+        </section>
+
+      
+        <section class="pr-card" id="security">
+            <h2>Hesap Güvenliği</h2>
+            <div class="sub">Şifrenizi düzenli olarak değiştirin</div>
+
+            @if (TempData["PwSuccess"] is string pwOk)
+            {
+                <div class="pr-alert ok">@pwOk</div>
+            }
+            @if (pwErrors.Length > 0)
+            {
+                <div class="pr-alert err">
+                    @foreach (var e in pwErrors) { <div>@e</div> }
+                </div>
+            }
+
+            <form method="post" asp-action="ChangePassword">
+                <div class="pr-field">
+                    <label class="pr-label" for="CurrentPassword">Mevcut Şifre</label>
+                    <div class="pr-pw">
+                        <input class="pr-input" type="password" id="CurrentPassword" name="CurrentPassword" autocomplete="current-password" />
+                        <button type="button" class="pr-eye" data-eye="CurrentPassword"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <div class="pr-field">
+                    <label class="pr-label" for="NewPassword">Yeni Şifre</label>
+                    <div class="pr-pw">
+                        <input class="pr-input" type="password" id="NewPassword" name="NewPassword" autocomplete="new-password" />
+                        <button type="button" class="pr-eye" data-eye="NewPassword"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+                <div class="pr-field">
+                    <label class="pr-label" for="NewPasswordConfirm">Yeni Şifre Tekrar</label>
+                    <div class="pr-pw">
+                        <input class="pr-input" type="password" id="NewPasswordConfirm" name="NewPasswordConfirm" autocomplete="new-password" />
+                        <button type="button" class="pr-eye" data-eye="NewPasswordConfirm"><i class="bi bi-eye"></i></button>
+                    </div>
+                </div>
+
+                <ul class="pr-rules" id="prRules"></ul>
+
+                <button type="submit" class="pr-save w-100"><i class="bi bi-shield-lock"></i> Şifreyi Güncelle</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+           
+            const photo = document.getElementById('Photo');
+            photo?.addEventListener('change', () => {
+                const f = photo.files[0];
+                if (!f) return;
+                const box = document.querySelector('.pr-avatar');
+                let img = document.getElementById('prPreview');
+                if (!img) {
+                    document.getElementById('prInitials')?.remove();
+                    img = document.createElement('img');
+                    img.id = 'prPreview';
+                    box.prepend(img);
+                }
+                img.src = URL.createObjectURL(f);
+                document.getElementById('profileForm').requestSubmit();
+            });
+
+           
+            document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => {
+                const i = document.getElementById(b.dataset.eye);
+                const show = i.type === 'password';
+                i.type = show ? 'text' : 'password';
+                b.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+            }));
+
+            const rules = [
+                ['En az 8 karakter',        v => v.length >= 8],
+                ['En az bir büyük harf',    v => /[A-ZÇĞİÖŞÜ]/.test(v)],
+                ['En az bir küçük harf',    v => /[a-zçğıöşü]/.test(v)],
+                ['En az bir rakam',         v => /\d/.test(v)],
+                ['En az bir özel karakter', v => /[^A-Za-z0-9ÇĞİÖŞÜçğıöşü\s]/.test(v)],
+                ['Şifreler eşleşiyor',      (v, c) => !!v && v === c]
+            ];
+            const list = document.getElementById('prRules');
+            const np = document.getElementById('NewPassword');
+            const nc = document.getElementById('NewPasswordConfirm');
+            list.innerHTML = rules.map(r => `<li><i class="bi bi-circle"></i>${r[0]}</li>`).join('');
+            const update = () => [...list.children].forEach((li, i) => {
+                const ok = rules[i][1](np.value, nc.value);
+                li.classList.toggle('ok', ok);
+                li.querySelector('i').className = ok ? 'bi bi-check-circle-fill' : 'bi bi-circle';
+            });
+            np.addEventListener('input', update);
+            nc.addEventListener('input', update);
+        })();
+    </script>
+}

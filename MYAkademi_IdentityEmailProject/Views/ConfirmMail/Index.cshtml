@@ -1,0 +1,60 @@
+﻿@model ConfirmMailViewModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+@await Component.InvokeAsync("_RegisterStyleComponentPartial")
+<body>
+    <div class="auth-bg" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span></div>
+
+    <main class="auth-page">
+        <div class="auth-card">
+
+            @await Component.InvokeAsync("_LoginBrandComponentPartial")
+
+            <section class="auth-form-wrap">
+                <div class="form-head">
+                    <h1>E-postanızı Doğrulayın</h1>
+                    <p><b>@Model.Email</b> adresine 6 haneli bir doğrulama kodu gönderdik. Kodu aşağıya girin.</p>
+                </div>
+
+                <form method="post">
+                    @if (TempData["Info"] is string info)
+                    {
+                     <div class="alert alert-info mb-3">@info</div>
+                    }
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                    <input type="hidden" asp-for="Email" />
+
+                    <div class="field">
+                        <label for="code">Doğrulama Kodu <span class="req">*</span></label>
+                        <div class="input-wrap">
+                            <i class="bi bi-shield-lock lead"></i>
+                            <input class="a-input" id="code" asp-for="Code" type="text"
+                                   inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+                                   placeholder="6 haneli kod">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary-x">
+                        <span class="lbl">Doğrula</span><i class="bi bi-arrow-right"></i>
+                    </button>
+
+                    <div class="form-foot">Yanlış adres mi? <a asp-controller="Register" asp-action="SignUp">Tekrar kayıt ol</a></div>
+                </form>
+                <form asp-controller="ConfirmMail" asp-action="Resend" method="post" class="mt-3">
+                  <input type="hidden" name="email" value="@Model.Email" />
+                  <button type="submit" class="btn-ghost" style="width:100%">
+                  <i class="bi bi-arrow-repeat"></i> Kodu tekrar gönder
+                  </button>
+                </form>
+
+
+            </section>
+        </div>
+    </main>
+</body>
+</html>

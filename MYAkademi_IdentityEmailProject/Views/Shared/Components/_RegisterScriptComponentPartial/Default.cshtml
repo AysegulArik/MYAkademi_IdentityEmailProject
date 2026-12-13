@@ -9,9 +9,9 @@
             const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
                 const EMAIL_RE = /^[^\s@@<>()[\],;:"]+@@[^\s@@<>()[\],;:"]+\.[a-z]{2,}$/i;
-            const TAKEN_USERNAMES = ['admin', 'mailora', 'destek', 'ahmetyilmaz', 'root', 'info'];  // temsili: sunucu kontrolü simülasyonu
+            const TAKEN_USERNAMES = ['admin', 'mailora', 'destek', 'ahmetyilmaz', 'root', 'info']; 
 
-            /* Şifre kuralları — ASP.NET Core Identity PasswordOptions ile uyumlu */
+          
             const PW_RULES = [
               { id: 'len',     text: 'En az 8 karakter',       test: v => v.length >= 8 },
               { id: 'upper',   text: 'En az bir büyük harf',   test: v => /[A-ZÇĞİÖŞÜ]/.test(v) },
@@ -28,7 +28,7 @@
             const form = $('#registerForm');
             const val = id => $('#' + id).value;
             const touched = new Set();
-            let userCheck = { value: null, state: 'idle' };   // idle | checking | available | taken
+            let userCheck = { value: null, state: 'idle' }; 
             let userTimer = null;
 
             /* ---------- Toast ---------- */
@@ -95,7 +95,6 @@
               return !err;
             }
 
-            /* Kullanıcı adı müsaitlik kontrolü (sunucu çağrısı simülasyonu) */
             function checkUserName() {
               const v = val('userName').trim();
               clearTimeout(userTimer);
@@ -141,7 +140,7 @@
                 if (key === 'password' && touched.has('confirmPassword')) paint('confirmPassword');
               });
               el.addEventListener('blur', () => {
-                if (!el.value && !touched.has(key)) return;       // boş alandan geçişte hemen hata gösterme
+                if (!el.value && !touched.has(key)) return; 
                 touched.add(key);
                 paint(key);
               });
@@ -152,7 +151,7 @@
               }
             });
 
-            // Şifre göster / gizle
+          
             $$('[data-eye]').forEach(btn => btn.addEventListener('click', () => {
               const input = $('#' + btn.dataset.eye), show = input.type === 'password';
               input.type = show ? 'text' : 'password';
@@ -160,10 +159,10 @@
               btn.title = show ? 'Şifreyi gizle' : 'Şifreyi göster';
               btn.setAttribute('aria-label', btn.title);
               input.focus({ preventScroll: true });
-              const len = input.value.length; try { input.setSelectionRange(len, len); } catch (e) { /* yok say */ }
+              const len = input.value.length; try { input.setSelectionRange(len, len); } catch (e) {  }
             }));
 
-            // KVKK onay kutusu
+           
             const terms = $('#acceptTerms');
             function paintTerms(showError) {
               const box = $('#termsBox'), msg = $('#termsMsg');
@@ -174,7 +173,7 @@
             }
             terms.addEventListener('change', () => paintTerms(false));
 
-            // Giriş Yap bağlantısı (Login ayrı bir sayfa olacak)
+            
             $$('[data-login-link]').forEach(a => a.addEventListener('click', e => {
               e.preventDefault();
               toast('Giriş sayfası', 'Login ekranı ayrı bir sayfa olarak hazırlanacak.', 'info', 'bi-box-arrow-in-right');
@@ -225,7 +224,7 @@
             document.addEventListener('keydown', e => {
               if (!modal.classList.contains('open')) return;
               if (e.key === 'Escape') { closeKvkk(); return; }
-              if (e.key === 'Tab') {                                   // odak modal içinde kalsın
+              if (e.key === 'Tab') {                                 
                 const f = $$('button, a[href], [tabindex="0"]', modal).filter(x => x.offsetParent !== null);
                 const first = f[0], last = f[f.length - 1];
                 if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -235,35 +234,30 @@
 
             /* ---------- Gönderim ---------- */
             form.addEventListener('submit', e => {
-              e.preventDefault();
-              if (userCheck.state === 'checking') { setTimeout(() => form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')), 650); return; }
+  if (userCheck.state === 'checking') {
+    e.preventDefault();
+    setTimeout(() => form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')), 650);
+    return;
+  }
 
-              KEYS.forEach(k => touched.add(k));
-              const results = KEYS.map(k => paint(k, { shake: true }));
-              paintTerms(true);
-              const firstBad = KEYS.find((k, i) => !results[i]);
+  KEYS.forEach(k => touched.add(k));
+  const results = KEYS.map(k => paint(k, { shake: true }));
+  paintTerms(true);
+  const firstBad = KEYS.find((k, i) => !results[i]);
 
-              if (firstBad || !terms.checked) {
-                const target = firstBad ? $('#' + firstBad) : terms;
-                target.focus({ preventScroll: true });
-                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                const n = results.filter(r => !r).length + (terms.checked ? 0 : 1);
-                toast('Formu kontrol edin', `${n} alanda düzeltme gerekiyor.`, 'error', 'bi-exclamation-circle');
-                return;
-              }
+  if (firstBad || !terms.checked) {
+    e.preventDefault();                     
+    const target = firstBad ? $('#' + firstBad) : terms;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const n = results.filter(r => !r).length + (terms.checked ? 0 : 1);
+    toast('Formu kontrol edin', `${n} alanda düzeltme gerekiyor.`, 'error', 'bi-exclamation-circle');
+    return;
+  }
 
-              const btn = $('#submitBtn');
-              btn.disabled = true;
-              btn.innerHTML = '<span class="spinner-sm"></span><span class="lbl">Hesabınız oluşturuluyor…</span>';
-
-              // Simülasyon — şifre hiçbir yerde saklanmaz
-              const user = { firstName: val('firstName').trim(), email: val('email').trim() };
-              setTimeout(() => {
-                form.reset();
-                showSuccess(user);
-                toast('Hesabınız oluşturuldu! 🎉', 'Doğrulama e-postası gönderildi.', 'success', 'bi-check2-circle');
-              }, 1400);
-            });
+  
+  $('#submitBtn').innerHTML = '<span class="spinner-sm"></span><span class="lbl">Hesabınız oluşturuluyor…</span>';
+});
 
             function showSuccess(user) {
               const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

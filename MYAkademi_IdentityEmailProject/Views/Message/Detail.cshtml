@@ -1,0 +1,138 @@
+﻿@model MYAkademi_IdentityEmailProject.Entities.Message
+@using System.Globalization
+@{
+    var fromTrash = ViewBag.From == "trash";
+    var isSent = ViewBag.IsSent == true;
+    ViewData["Title"] = Model.Subject;
+    ViewData["ActiveMenu"] = fromTrash ? "trash" : (isSent ? "sent" : "inbox");
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var others = ViewBag.OtherMessages as List<MYAkademi_IdentityEmailProject.Entities.Message>
+                 ?? new List<MYAkademi_IdentityEmailProject.Entities.Message>();
+    var statusText = isSent ? "Gönderildi" : (Model.IsRead ? "Okundu" : "Okunmadı");
+
+    var tr = new CultureInfo("tr-TR");
+    var backAction = fromTrash ? "Trash" : (isSent ? "Sendbox" : "Inbox");
+    var backText = fromTrash ? "Çöp Kutusu" : (isSent ? "Gönderilenler" : "Gelen Kutusu");
+
+   
+    var other = isSent ? Model.ReceiverEmail : Model.SenderEmail;
+    var initials = string.IsNullOrWhiteSpace(other) ? "?" : other.Substring(0, 1).ToUpper(tr);
+    var colors = new[] { "av-lav", "av-blue", "av-mint", "av-rose", "av-peach", "av-sun" };
+    var h = 0; foreach (var c in other ?? "") h = (h * 31 + c) & 0x7fffffff;
+    var avatarClass = colors[h % colors.Length];
+}
+
+<style>
+    .md-wrap { max-width: 1100px; margin: 0 auto; }
+    .md-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+    .md-back { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-weight:600; text-decoration:none; font-size:14px; }
+    .md-back:hover { color:var(--accent); }
+    .md-actions { display:flex; gap:8px; }
+    .md-btn { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:12px;
+              border:1.5px solid var(--border); background:#fff; color:var(--text); font-weight:700; font-size:13.5px; text-decoration:none;
+              transition:background .2s, border-color .2s, color .2s; }
+    .md-btn:hover { background:var(--lavender); border-color:#DDD6F7; color:var(--accent-dark); }
+    .md-btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .md-btn.primary:hover { background:var(--accent-dark); color:#fff; }
+    .md-card { background:#fff; border-radius:22px; box-shadow:var(--shadow); overflow:hidden; }
+    .md-head { padding:28px 32px 22px; border-bottom:1px solid var(--border); }
+    .md-subject { font-size:24px; font-weight:800; letter-spacing:-.5px; margin:0 0 18px; line-height:1.3; }
+    .md-meta { display:flex; align-items:center; gap:14px; }
+    .md-avatar { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-weight:800; flex-shrink:0; }
+    .md-who { min-width:0; flex:1; }
+    .md-who b { display:block; font-size:15px; overflow:hidden; text-overflow:ellipsis; }
+    .md-who span { color:var(--muted); font-size:13px; }
+    .md-date { color:var(--muted); font-size:13px; text-align:right; white-space:nowrap; }
+    .md-body { padding:28px 32px 28px; font-size:15px; line-height:1.75; color:#3A3D52; overflow-wrap:anywhere; }
+    .md-body blockquote { border-left:3px solid var(--lavender); margin:12px 0; padding:4px 0 4px 16px; color:var(--muted); }
+    .md-body img { max-width:100%; }
+    .md-foot { display:flex; gap:10px; padding:18px 32px 24px; border-top:1px solid var(--border); background:#FCFCFF; }
+              @@media (max-width: 575.98px) { .md-foot { padding:16px 20px 20px; } .md-foot .md-btn { flex:1; justify-content:center; } }
+    .md-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; }
+    .md-side { display:grid; gap:16px; }
+    .md-box { background:#fff; border-radius:20px; box-shadow:var(--shadow); padding:20px; }
+    .md-box h3 { font-size:12px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); margin:0 0 14px; }
+    .md-person { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+    .md-person .nm { min-width:0; }
+    .md-person .nm b { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; }
+    .md-person .nm span { font-size:12.5px; color:var(--muted); overflow-wrap:anywhere; }
+    .md-info { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--border); font-size:13px; }
+    .md-info span { color:var(--muted); }
+    .md-info b { text-align:right; }
+    .md-other { display:flex; align-items:center; gap:10px; padding:9px 0; text-decoration:none; color:inherit; border-top:1px solid var(--border); }
+    .md-other:first-of-type { border-top:0; }
+    .md-other:hover { color:var(--accent-dark); }
+    .md-other .t { min-width:0; flex:1; }
+    .md-other .t b { display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .md-other .t span { font-size:12px; color:var(--muted); }
+
+    @@media (max-width: 991.98px) { .md-grid { grid-template-columns:1fr; } }
+    @@media (max-width: 575.98px) {
+        .md-head, .md-body { padding:20px; }
+        .md-subject { font-size:20px; }
+        .md-date { display:none; }
+    }
+</style>
+
+<div class="md-wrap">
+    <div class="md-top">
+        <a asp-action="@backAction" class="md-back"><i class="bi bi-arrow-left"></i> @backText</a>
+    </div>
+
+    <div class="md-grid">
+
+        <article class="md-card">
+            <header class="md-head">
+                <h1 class="md-subject">@Model.Subject</h1>
+                <div class="md-meta">
+                    <span class="md-avatar avatar @avatarClass">@initials</span>
+                    <div class="md-who">
+                        <b>@other</b>
+                        <span>@(isSent ? "Alıcı" : "Gönderen") · @(isSent ? "Siz: " + Model.SenderEmail : "Size: " + Model.ReceiverEmail)</span>
+                    </div>
+                    <div class="md-date">@Model.SendDate.ToString("d MMMM yyyy", tr)<br />@Model.SendDate.ToString("dddd HH:mm", tr)</div>
+                </div>
+            </header>
+
+            <div class="md-body">@Html.Raw(Model.MessageDetail)</div>
+          
+            <footer class="md-foot">
+                <a class="md-btn primary" asp-action="CreateMessage" asp-route-replyId="@Model.MessageId"><i class="bi bi-reply"></i> Yanıtla</a>
+                <a class="md-btn" asp-action="CreateMessage" asp-route-forwardId="@Model.MessageId"><i class="bi bi-forward"></i> İlet</a>
+            </footer>
+        </article>
+    <aside class="md-side">
+            <div class="md-box">
+                <h3>@(isSent ? "Alıcı" : "Gönderen")</h3>
+                <div class="md-person">
+                    <span class="md-avatar avatar @avatarClass">@initials</span>
+                    <div class="nm"><b>@other</b><span>@(isSent ? "Gönderdiğiniz kişi" : "Size yazan kişi")</span></div>
+                </div>
+            </div>
+
+            <div class="md-box">
+                <h3>Detaylar</h3>
+                <div class="md-info"><span>Kategori</span><b>@(Model.Category?.CategoryName ?? "—")</b></div>
+                <div class="md-info"><span>Durum</span><b>@statusText</b></div>
+                <div class="md-info"><span>Tarih</span><b>@Model.SendDate.ToString("d MMM yyyy, HH:mm", tr)</b></div>
+            </div>
+
+            @if (others.Any())
+            {
+                <div class="md-box">
+                    <h3>Diğer Mesajlar</h3>
+                    @foreach (var o in others)
+                    {
+                        var who = isSent ? o.ReceiverEmail : o.SenderEmail;
+                        <a class="md-other" asp-action="Detail" asp-route-id="@o.MessageId">
+                            <span class="avatar sm @avatarClass" style="width:32px;height:32px;font-size:12px">@(string.IsNullOrEmpty(who) ? "?" : who.Substring(0, 1).ToUpper(tr))</span>
+                            <span class="t"><b>@o.Subject</b><span>@who</span></span>
+                        </a>
+                    }
+                </div>
+            }
+        </aside>
+
+    </div>
+</div>

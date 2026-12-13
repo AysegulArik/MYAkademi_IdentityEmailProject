@@ -3,18 +3,76 @@
     Layout = null;
 }
 
-<link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+<!DOCTYPE html>
+<html lang="tr">
+@await Component.InvokeAsync("_RegisterStyleComponentPartial")
+<body>
+    <div class="auth-bg" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span></div>
 
-<div class="container"> 
-<br /><br />
-<form method="post">
-<label>Kullanıcı Adınız</label>
-<input type="text" asp-for="UserName" class="form-control"/>
-<br />
-<label>Şifreniz</label>
-<input type="text" asp-for="Password" class="form-control"/>
-<br />
- <button class ="btn btn-primary"> Gönder</button>
-</form>
+    <main class="auth-page">
+        <div class="auth-card">
 
-</div>
+            @await Component.InvokeAsync("_LoginBrandComponentPartial")
+
+            <section class="auth-form-wrap" id="formWrap">
+                <div class="form-head">
+                    <h1>Tekrar Hoş Geldiniz!</h1>
+                    <p>Mailora hesabınıza giriş yapın ve mesajlarınızı yönetmeye devam edin.</p>
+                </div>
+
+                <form method="post">
+                    @if (TempData["Success"] is string ok)
+                      {
+                        <div class="alert alert-success mb-3">@ok</div>
+                      }
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="form-grid">
+
+                        <div class="field span-2">
+                            <label for="userName">Kullanıcı Adı veya E-posta <span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <i class="bi bi-person lead"></i>
+                                <input class="a-input" id="userName" asp-for="UserName" type="text"
+                                       placeholder="Kullanıcı adınızı veya e-posta adresinizi girin"
+                                       autocomplete="username" spellcheck="false" autocapitalize="none">
+                            </div>
+                            <span asp-validation-for="UserName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="field span-2">
+                            <label for="password">Şifre <span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <i class="bi bi-lock lead"></i>
+                                <input class="a-input has-eye" id="password" asp-for="Password" type="password"
+                                       placeholder="Şifrenizi girin" autocomplete="current-password">
+                                <button type="button" class="eye-btn" data-eye="password" aria-label="Şifreyi göster" title="Şifreyi göster">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="span-2 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="checkbox" class="m-check" id="rememberMe" asp-for="RememberMe">
+                                <label for="rememberMe" class="mb-0">Beni Hatırla</label>
+                            </div>
+                            <a asp-controller="ForgotPassword" asp-action="Index">Şifremi Unuttum?</a>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary-x">
+                        <span class="lbl">Giriş Yap</span><i class="bi bi-box-arrow-in-right"></i>
+                    </button>
+
+                    <div class="secure-note"><i class="bi bi-shield-check"></i> Bağlantınız SSL ile şifrelenir.</div>
+                    <div class="form-foot">Hesabınız yok mu? <a asp-controller="Register" asp-action="SignUp">Kayıt Ol</a></div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    @await Component.InvokeAsync("_LoginScriptComponentPartial")
+</body>
+</html>
